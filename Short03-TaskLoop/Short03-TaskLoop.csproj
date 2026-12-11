@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pick the scene: dotnet run            -> Before.cs
+                       dotnet run -p:Scene=After  -> After.cs
+                       (Short03 also has: dotnet run -p:Scene=Ordered) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Scene Condition="'$(Scene)' == ''">Before</Scene>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Scene).cs" />
+  </ItemGroup>
+
+</Project>
