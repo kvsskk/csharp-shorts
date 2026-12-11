@@ -357,36 +357,44 @@ def make_audio(path):
     rng = np.random.default_rng(7)
     n = int(DURATION * SR)
     music = np.zeros(n)
-    # lo-fi pad: Am - F - C - G, 2.4 s per chord
-    chords = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]]
+    # calm lo-fi keys: Am7 - Fmaj7 - Cmaj7 - G, soft plucked electric-piano notes
+    chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 59, 64], [55, 59, 62, 66]]
     cl = 2.4
-    tt = np.arange(int(cl * SR)) / SR
+
+    def epiano(m, dur):
+        f = note(m)
+        tt = np.arange(int(dur * SR)) / SR
+        tone = (np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * 2 * f * tt) * np.exp(-tt * 6)
+                + 0.5 * np.sin(2 * np.pi * f * 1.003 * tt))
+        return tone * np.exp(-tt * 2.2) * env(len(tt), 0.008, 0.2)
+
+    arp = [0, 1, 2, 3, 2, 1, 2, 3]
+    step = cl / 8
     for k in range(int(DURATION / cl) + 1):
         ch = chords[k % 4]
-        seg = np.zeros_like(tt)
-        for m in ch:
-            f = note(m)
-            seg += np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * 2 * f * tt + 0.5)
-        seg *= env(len(tt), 0.25, 0.6) * (1 + 0.15 * np.sin(2 * np.pi * 0.5 * tt))
-        add(music, k * cl, seg, 0.035)
-        # bass
+        t0 = k * cl
+        for m in ch:  # soft chord on the downbeat
+            add(music, t0, epiano(m, 2.0), 0.03)
+        for j, idx in enumerate(arp):  # gentle arpeggio an octave up
+            add(music, t0 + j * step + 0.01 * (j % 2), epiano(ch[idx] + 12, 0.9), 0.022 if j % 2 else 0.03)
         b = note(ch[0] - 12)
-        add(music, k * cl, np.sin(2 * np.pi * b * tt) * env(len(tt), 0.02, 1.2), 0.09)
+        tb = np.arange(int(cl * SR)) / SR
+        add(music, t0, np.sin(2 * np.pi * b * tb) * np.exp(-tb * 1.2) * env(len(tb), 0.02, 0.3), 0.08)
     # soft beat at 100 bpm
-    beat = 60 / 100
+    beat = cl / 4  # 100 bpm, locked to the chords
     kt = np.arange(int(0.25 * SR)) / SR
-    kick = np.sin(2 * np.pi * (50 + 90 * np.exp(-kt * 30)) * kt) * np.exp(-kt * 14)
+    kick = np.sin(2 * np.pi * (48 + 60 * np.exp(-kt * 40)) * kt) * np.exp(-kt * 18)
     hat = rng.standard_normal(int(0.05 * SR)) * np.exp(-np.arange(int(0.05 * SR)) / SR * 90)
     hat = hat - lowpass(hat, 0.3)
     b = 0.0
     i = 0
     while b < DURATION:
         if i % 2 == 0:
-            add(music, b, kick, 0.35)
-        add(music, b + beat / 2, hat, 0.05)
+            add(music, b, kick, 0.18)
+        add(music, b + beat / 2, hat, 0.025)
         b += beat
         i += 1
-    music = lowpass(music, 0.35)
+    music = lowpass(music, 0.25)
 
     sfx = np.zeros(n)
     # typing clicks: one per character typed
@@ -399,7 +407,7 @@ def make_audio(path):
                 cn = int(0.012 * SR)
                 click = rng.standard_normal(cn) * np.exp(-np.arange(cn) / SR * 400)
                 click -= lowpass(click, 0.2)
-                add(sfx, t + q * 0.02 + rng.uniform(0, 0.01), click, 0.25)
+                add(sfx, t + q * 0.02 + rng.uniform(0, 0.01), click, 0.12)
         prev = c
 
     def whoosh(dur=0.45):
@@ -416,13 +424,12 @@ def make_audio(path):
     def pop():
         m = int(0.08 * SR)
         tt2 = np.arange(m) / SR
-        return np.sin(2 * np.pi * (900 - 4000 * tt2) * tt2) * np.exp(-tt2 * 45)
+        return np.sin(2 * np.pi * 660 * tt2) * np.exp(-tt2 * 60)
 
     def buzz():
         m = int(0.16 * SR)
         tt2 = np.arange(m) / SR
-        sq = np.sign(np.sin(2 * np.pi * 110 * tt2)) * env(m, 0.005, 0.04)
-        return lowpass(sq, 0.15)
+        return np.sin(2 * np.pi * (180 - 300 * tt2) * tt2) * np.exp(-tt2 * 20)
 
     def ding():
         m = int(1.0 * SR)
@@ -430,13 +437,12 @@ def make_audio(path):
         return (np.sin(2 * np.pi * 1318.5 * tt2) + 0.6 * np.sin(2 * np.pi * 1975.5 * tt2)) * np.exp(-tt2 * 5)
 
     for a, _, _ in CAPTIONS[1:]:
-        add(sfx, a, pop(), 0.12)
+        add(sfx, a, pop(), 0.05)
     for wt in (T_MEM - 0.15, T_DEL - 0.15, T_LOOP - 0.2):
-        add(sfx, wt, whoosh(), 0.9)
-    add(sfx, T_OUT1, buzz(), 0.35)
-    add(sfx, T_OUT1 + 0.2, buzz(), 0.35)
-    add(sfx, T_OUT2, ding(), 0.22)
-    add(sfx, T_OUT2 + 0.18, ding(), 0.18)
+        add(sfx, wt, whoosh(), 0.45)
+    add(sfx, T_OUT1, buzz(), 0.3)
+    add(sfx, T_OUT2, ding(), 0.1)
+    add(sfx, T_OUT2 + 0.18, ding(), 0.08)
 
     mix = music + sfx
     fade = int(0.4 * SR)
@@ -458,7 +464,7 @@ def main():
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
         "-i", wav,
         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", "48000",
+        "-af", "loudnorm=I=-18:TP=-1.5:LRA=11", "-ar", "48000",
         "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", OUT,
     ]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
