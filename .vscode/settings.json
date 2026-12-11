@@ -1,0 +1,14 @@
+{
+  // Recording mode: big text so code reads on a phone
+  "editor.fontSize": 28,
+  "terminal.integrated.fontSize": 26,
+  "editor.lineHeight": 40,
+  "editor.minimap.enabled": false,
+  "editor.lineNumbers": "off",
+  "editor.glyphMargin": false,
+  "editor.folding": false,
+  "breadcrumbs.enabled": false,
+  "editor.renderWhitespace": "none",
+  "workbench.colorTheme": "Default Dark Modern",
+  "editor.wordWrap": "on"
+}
