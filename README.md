@@ -98,3 +98,14 @@ Tip: the After output changes each run. Run it 2–3 times on camera to show the
 - First frame = hook text. No intro.
 - Burn in captions (CapCut auto‑captions) and add a whoosh on every cut.
 - Title: curiosity + "C#". Hashtags: `#csharp #dotnet #coding #programming #shorts`
+
+## Faceless video generator
+
+`video/make_short01.py` renders Short 1 as a finished 1080x1920 MP4 (animated editor, terminal, burned-in captions, generated music and sound effects). No camera or voice needed.
+
+```
+pip install pillow numpy   # ffmpeg must be on PATH
+python3 video/make_short01.py short01.mp4
+```
+
+Copy the file and change `BEFORE`, `AFTER`, `CAPTIONS` and the timeline constants to make the next Short.
