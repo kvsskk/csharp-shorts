@@ -274,7 +274,7 @@ class Short:
             if int(t * 2.5) % 2 == 0:
                 d.rectangle([px + 2, y, px + 24, y + 46], fill=(200, 200, 200))
             return
-        cmd = "dotnet run"
+        cmd = run.get("cmd", "dotnet run")
         k = clamp((t - run["t"]) / 0.45)
         d.text((px, y), cmd[: int(len(cmd) * k)], font=ft, fill=WHITE)
         outs = run["out"]
