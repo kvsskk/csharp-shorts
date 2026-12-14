@@ -52,18 +52,21 @@ CYAN = (156, 220, 254)
 SYNTAX = {
     "kw": (86, 156, 214), "type": (78, 201, 176), "fn": (220, 220, 170),
     "str": (206, 145, 120), "var": (156, 220, 254), "num": (181, 206, 168),
-    "p": TXT, "ctl": (197, 134, 192),
+    "p": TXT, "cmt": (106, 153, 85), "ctl": (197, 134, 192),
 }
 KEYWORDS = {"string", "new", "object", "int", "double", "decimal", "var", "public", "class",
-            "record", "override", "bool", "get", "char", "long", "checked", "true", "false"}
-CONTROL = {"for", "await", "return", "is", "if"}
+            "record", "override", "bool", "get", "char", "long", "checked", "true", "false",
+            "async", "void", "try", "catch", "throw", "readonly", "struct", "set", "namespace"}
+CONTROL = {"for", "foreach", "in", "await", "return", "is", "if", "switch", "case", "default"}
 TYPES = {"Console", "Task", "List", "User", "HashCode", "Math"}
 
 
 def tokenize(line):
-    for m in re.finditer(r'\$?"[^"]*"?|\'[^\']*\'?|\d+\.?\d*m?|[A-Za-z_]\w*|\s+|.', line):
+    for m in re.finditer(r'//.*|\$?"[^"]*"?|\'[^\']*\'?|\d+\.?\d*m?|[A-Za-z_]\w*|\s+|.', line):
         s = m.group(0)
-        if s[0] in "\"'$":
+        if s.startswith("//"):
+            yield s, "cmt"
+        elif s[0] in "\"'$":
             yield s, "str"
         elif s[0].isdigit():
             yield s, "num"
